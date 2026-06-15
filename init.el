@@ -1041,7 +1041,7 @@ parses its input."
   :straight (:host github :repo "Qkessler/consult-project-extra")
   :after (consult project)
   :general
-  (tm/leader-keys
+  (tyrant-def
     "p f" '(consult-project-extra-find :wk "project file/buffer")))
 
 ;; Enable rich annotations using the Marginalia package
@@ -2111,7 +2111,7 @@ Also wire env + path mapping for container runs."
           (when entry
             (let ((api-key (plist-get entry :key)))
               (when (stringp api-key) api-key)))))
-  (setq gptel-default-model "gpt-5-mini"
+  (setq gptel-default-model "gpt-5.4-mini"
         gptel-temperature 0.7)
 
   ;; (require 'gptel-openai-extras) ; bundled with gptel
@@ -2359,6 +2359,10 @@ over the selected one."
 
 (with-eval-after-load 'agent-shell
   (setq agent-shell-display-action #'tim/agent-shell-display-smart))
+
+(use-package agent-review
+  :straight (:host github :repo "nineluj/agent-review")
+  :commands (agent-review))
 
 ;; ==============================
 ;; codex wrapper config
@@ -2642,6 +2646,59 @@ over the selected one."
   (apply orig-fn args))
 
 (advice-add 'acp-make-client :around #'tim/debug-acp-make-client)
+
+;; ==============================
+;; macher
+;; ==============================
+
+(use-package macher
+  :straight (:type git :host github :repo "kmontag/macher")
+  :after gptel
+  :commands
+  (macher-implement
+   macher-revise
+   macher-discuss
+   macher-action
+   macher-abort)
+  :custom
+  (macher-action-buffer-ui 'org)
+  :hook
+  (macher-action-buffer-setup
+   . (lambda ()
+       (visual-line-mode 1)
+       (setq-local window-point-insertion-type t)))
+  :config
+  (macher-install)
+  (macher-enable))
+
+(use-package macher-agent
+  :straight (:type git :host github :repo "elij/macher-agent")
+  :after (gptel macher)
+  :commands
+  (macher-agent
+   macher-agent-run
+   macher-agent-abort))
+
+(with-eval-after-load 'macher
+  (tyrant-def
+    "lm" '(:ignore t :which-key "macher")
+    "lmd" '(macher-discuss :which-key "discuss")
+    "lmi" '(macher-implement :which-key "implement")
+    "lmr" '(macher-revise :which-key "revise")
+    "lma" '(macher-action :which-key "action")
+    "lmq" '(macher-abort :which-key "abort")))
+
+(with-eval-after-load 'macher-agent
+  (tyrant-def
+    "lA" '(:ignore t :which-key "macher-agent")
+    "lAa" '(macher-agent-add-subagent :which-key "add subagent")
+    "lAb" '(macher-agent-add-buffer-to-scope :which-key "add buffer")
+    "lAc" '(macher-agent-clear-context :which-key "clear context")
+    "lAi" '(macher-agent-inject-thought :which-key "inject thought")
+    "lAp" '(macher-agent-apply-patch :which-key "apply patch")
+    "lAI" '(macher-agent-insert-patch :which-key "insert patch")
+    "lAv" '(macher-agent-apply-virtual-buffers :which-key "apply virtual buffers")
+    "lAs" '(macher-agent-initialize-skills :which-key "initialize skills")))
 
 ;; ==============================
 ;; Software Development / Programming Language Specific

@@ -3350,6 +3350,23 @@ or directly if not."
         (message "Copied: %s" text))
     (user-error "Not in a project or no file")))
 
+;; Mode-specific scratch buffers
+;; ==============================
+(use-package scratch
+  :straight (:type git
+             :host nil
+             :repo "https://codeberg.org/emacs-weirdware/scratch.git")
+  :commands (scratch)
+  :init
+  ;; Make shell-like buffers create useful editable shell-script scratch buffers.
+  (add-to-list 'scratch-mode-alist '(eshell-mode . sh-mode))
+  (add-to-list 'scratch-mode-alist '(term-mode . sh-mode))
+  :config
+  ;; `scratch' creates a scratch buffer using the current buffer's major mode.
+  ;; With an active region, it copies the region into the scratch buffer.
+  (tyrant-def
+    "bx" '(scratch :which-key "scratch")))
+
 ;; ==============================
 ;; Utils
 ;; ==============================

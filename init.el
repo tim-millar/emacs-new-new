@@ -1258,6 +1258,22 @@ parses its input."
               (define-key eshell-mode-map (kbd "C-d")
                           'my/eshell-quit-or-delete-char))))
 
+(add-hook
+ 'eshell-mode-hook
+ (lambda ()
+   ;; Give this Eshell buffer its own external-process environment.
+   (setq-local process-environment
+               (copy-sequence process-environment))
+
+   ;; GitHub CLI's interactive pager does not work reliably in Eshell.
+   (setenv "GH_PAGER" "cat")
+
+   ;; Avoid terminal formatting in output intended for buffers or files.
+   (setenv "NO_COLOR" "1")
+
+   ;; Do not inherit an externally configured forced-TTY setting.
+   (setenv "GH_FORCE_TTY" nil)))
+
 (defun my/eshell-quit-or-delete-char (arg)
   "Quits the eshell or deletes ARG (a char)."
   (interactive "p")
@@ -2111,8 +2127,7 @@ Also wire env + path mapping for container runs."
           (when entry
             (let ((api-key (plist-get entry :key)))
               (when (stringp api-key) api-key)))))
-  (setq gptel-default-model "gpt-5.4-mini"
-        gptel-temperature 0.7)
+  (setq gptel-temperature nil)
 
   ;; (require 'gptel-openai-extras) ; bundled with gptel
   ;; (gptel-make-openai "OpenAI+"
@@ -3357,15 +3372,14 @@ or directly if not."
              :host nil
              :repo "https://codeberg.org/emacs-weirdware/scratch.git")
   :commands (scratch)
+
   :init
-  ;; Make shell-like buffers create useful editable shell-script scratch buffers.
-  (add-to-list 'scratch-mode-alist '(eshell-mode . sh-mode))
-  (add-to-list 'scratch-mode-alist '(term-mode . sh-mode))
-  :config
-  ;; `scratch' creates a scratch buffer using the current buffer's major mode.
-  ;; With an active region, it copies the region into the scratch buffer.
   (tyrant-def
-    "bx" '(scratch :which-key "scratch")))
+    "bx" '(scratch :which-key "scratch"))
+
+  :config
+  (add-to-list 'scratch-mode-alist '(eshell-mode . sh-mode))
+  (add-to-list 'scratch-mode-alist '(term-mode . sh-mode)))
 
 ;; ==============================
 ;; Utils

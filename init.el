@@ -1456,6 +1456,16 @@ multiple eshell windows easier."
 (setq ediff-split-window-function 'split-window-horizontally)
 (setq ediff-keep-variants nil)
 
+(use-package difftastic
+  :defer t)
+
+;; Currently bugging and breaking magit
+;; (use-package magit-difftastic
+;;   :straight (:host github :repo "rschmukler/magit-difftastic")
+;;   :after magit
+;;   :config
+;;   (magit-difftastic-mode +1))
+
 ;; ==============================
 ;; editing
 ;; ==============================
@@ -1800,9 +1810,15 @@ Also wire env + path mapping for container runs."
 ;; lsp-mode for language server integration
 (use-package lsp-mode
   :hook
-  ((ruby-mode . lsp)
-   (python-mode . lsp)
-   (js-mode . lsp))
+  ((ruby-mode . lsp-deferred)
+   (python-mode . lsp-deferred)
+   (js-mode . lsp-deferred)
+   (ruby-ts-mode       . lsp-deferred)
+   (python-ts-mode     . lsp-deferred)
+   (js-ts-mode         . lsp-deferred)
+   (typescript-ts-mode . lsp-deferred)
+   (tsx-ts-mode        . lsp-deferred)
+   )
   :commands lsp lsp-deferred
   :init
   ;; Enable LSP features
@@ -1827,6 +1843,12 @@ Also wire env + path mapping for container runs."
   (setq lsp-ui-sideline-enable t
         lsp-ui-peek-enable t
         lsp-ui-doc-enable t))
+
+(use-package lsp-treemacs
+  :after lsp-mode)
+
+(with-eval-after-load 'lsp-mode
+  (define-key goto-map (kbd "h") #'lsp-treemacs-call-hierarchy))
 
 ;; ==============================
 ;; treesitter stuff
@@ -2074,6 +2096,26 @@ Also wire env + path mapping for container runs."
   (define-key prog-mode-map (kbd "M-,") #'citre-jump-back)
   (define-key prog-mode-map (kbd "M-]") #'dumb-jump-go)
   (define-key prog-mode-map (kbd "M-[") #'dumb-jump-back))
+
+;; ==============================
+;; Symbols Outline
+;; ==============================
+
+(defun my/symbols-outline-use-lsp ()
+  (setq-local symbols-outline-fetch-fn
+              #'symbols-outline-lsp-fetch))
+
+(use-package symbols-outline
+  :bind (:map goto-map
+              ("s" . symbols-outline-show))
+  :init
+  (add-hook 'lsp-mode-hook
+            #'my/symbols-outline-use-lsp)
+  (add-hook 'eglot-managed-mode-hook
+            #'my/symbols-outline-use-lsp)
+  :config
+  (setq symbols-outline-window-position 'left)
+  (symbols-outline-follow-mode))
 
 ;; ==============================
 ;; Whisper

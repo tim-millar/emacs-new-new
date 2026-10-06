@@ -89,6 +89,9 @@
       (eval-print-last-sexp)))
   (load bootstrap-file nil 'nomessage))
 
+;; Org must be put on load-path before anything can load built-in Org.
+(straight-use-package 'org)
+
 (setq package-enable-at-startup nil)
 
 (require 'json)
@@ -973,8 +976,7 @@ parses its input."
   (advice-add #'register-preview :override #'consult-register-window)
 
   ;; Use Consult to select xref locations with preview
-  (setq xref-show-xrefs-function #'consult-xref
-        xref-show-definitions-function #'consult-xref)
+  (setq xref-show-definitions-function #'consult-xref)
 
   ;; Configure other variables and modes in the :config section,
   ;; after lazily loading the package.
@@ -1824,6 +1826,7 @@ Also wire env + path mapping for container runs."
   ;; Enable LSP features
   (setq lsp-keymap-prefix "C-c l")
   (setq lsp-enable-file-watchers nil) ;; Optional: Disable file watchers for large projects
+  (add-to-list 'lsp-disabled-clients 'copilot-ls)
   :config
   (add-hook 'lsp-mode-hook #'lsp-enable-which-key-integration)
   (setq read-process-output-max (* 1024 1024)) ;; 1mb
@@ -2060,7 +2063,6 @@ Also wire env + path mapping for container runs."
 (use-package xref
   :custom
   (xref-search-program 'ripgrep)
-  (xref-show-xrefs-function #'consult-xref)
   (xref-show-definitions-function #'consult-xref)
   :config
   (with-eval-after-load 'xref
@@ -2072,7 +2074,7 @@ Also wire env + path mapping for container runs."
   :commands (dumb-jump-go)
   :init
   (setq dumb-jump-aggressive nil)
-  (setq xref-show-definitions-function #'xref-show-definitions-completing-read)
+  ;; (setq xref-show-definitions-function #'xref-show-definitions-completing-read)
   (setq dumb-jump-force-searcher 'rg)
   (setq dumb-jump-disable-obsolete-warnings t)
   (setq dumb-jump-selector 'completing-read)

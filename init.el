@@ -1761,8 +1761,8 @@ Also wire env + path mapping for container runs."
                             (my/docker-service-running-p root "web")
                             (my/docker-rubocop-present-p root "web" "/usr/src/app")))
          (exe (or (and container-ok wrapper)
-                  (my/closest-rubocop root)
-                  (executable-find "ruby"))))  ;; last-ditch; enables 'ruby' checker at least
+                  (my/closest-rubocop root))))
+
     ;; Point Flycheck's RuboCop checker at our chosen executable
     (setq-local flycheck-ruby-rubocop-executable exe)
 
@@ -1826,6 +1826,7 @@ Also wire env + path mapping for container runs."
   ;; Enable LSP features
   (setq lsp-keymap-prefix "C-c l")
   (setq lsp-enable-file-watchers nil) ;; Optional: Disable file watchers for large projects
+  (setq lsp-solargraph-multi-root nil)
   (add-to-list 'lsp-disabled-clients 'copilot-ls)
   :config
   (add-hook 'lsp-mode-hook #'lsp-enable-which-key-integration)

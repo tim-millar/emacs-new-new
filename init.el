@@ -1461,12 +1461,11 @@ multiple eshell windows easier."
 (use-package difftastic
   :defer t)
 
-;; Currently bugging and breaking magit
-;; (use-package magit-difftastic
-;;   :straight (:host github :repo "rschmukler/magit-difftastic")
-;;   :after magit
-;;   :config
-;;   (magit-difftastic-mode +1))
+(use-package difftastic-bindings
+  :straight nil
+  :after magit
+  :config
+  (difftastic-bindings-mode 1))
 
 ;; ==============================
 ;; editing

@@ -2880,6 +2880,16 @@ over the selected one."
   :hook ((ruby-mode . inf-ruby-minor-mode)
          (compilation-filter . inf-ruby-auto-enter-and-focus)))
 
+(use-package rspec-mode
+  :straight (rspec-mode
+             :type git
+             :host github
+             :repo "pezra/rspec-mode"
+             :files ("rspec-mode.el" "snippets"))
+  :after yasnippet
+  :config
+  (rspec-install-snippets))
+
 (use-package terraform-mode
   :mode ("\\.tf\\'" "\\.tfvars\\'")
   :custom (terraform-format-on-save t))

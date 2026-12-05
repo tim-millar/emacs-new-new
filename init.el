@@ -1802,6 +1802,11 @@ Also wire env + path mapping for container runs."
           (sql-mode . pgformatter)))
   :config (apheleia-global-mode +1))
 
+(use-package pgsql
+  :straight (:host github
+             :repo "LuciusChen/pgsql.el")
+  :defer t)
+
 (use-package sqlformat
   :hook (sql-mode . sqlformat-on-save-mode)
   :init (setq sqlformat-command 'pgformatter
@@ -1829,7 +1834,23 @@ Also wire env + path mapping for container runs."
              sql-connect
              sql-sqlite)
   :custom
-  (sql-product 'postgres))
+  (sql-product 'postgres)
+  :config
+  (let ((prefix
+         (string-trim
+          (shell-command-to-string
+           "brew --prefix postgresql@14"))))
+    (setq sql-postgres-program
+          (expand-file-name "bin/psql" prefix)))
+
+  (add-to-list
+   'sql-connection-alist
+   '("pgexercises"
+     (sql-product 'postgres)
+     (sql-server "127.0.0.1")
+     (sql-port 5432)
+     (sql-user "timmillar")
+     (sql-database "exercises"))))
 
 ;; ==============================
 ;; lsp mode

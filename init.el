@@ -1807,13 +1807,91 @@ Also wire env + path mapping for container runs."
   :init (setq sqlformat-command 'pgformatter
               sqlformat-args '("-s2" "-g")))
 
+(use-package clutch
+  :straight (:host github
+             :repo "LuciusChen/clutch")
+  :commands (clutch-mode
+             clutch-query-console
+             clutch-query-sqlite-file)
+  :config
+  (add-to-list
+   'clutch-connection-alist
+   '("pgexercises"
+     . (:backend pg
+        :host "127.0.0.1"
+        :port 5432
+        :user "timmillar"
+        :database "exercises"))))
+
+(use-package sql
+  :straight nil
+  :commands (sql-postgres
+             sql-connect
+             sql-sqlite)
+  :custom
+  (sql-product 'postgres))
+
+;; ==============================
 ;; lsp mode
 ;; lsp-mode for language server integration
+;; ==============================
+
+(defun my/solargraph-compose-file (root)
+  "Find a Docker Compose file at ROOT."
+  (seq-some
+   (lambda (name)
+     (let ((path (expand-file-name name root)))
+       (when (file-exists-p path) path)))
+   '("compose.yaml" "compose.yml"
+     "docker-compose.yaml" "docker-compose.yml")))
+
+(defun my/docker-solargraph-present-p (root)
+  "Return non-nil when Solargraph works in ROOT's web service."
+  (let ((default-directory root))
+    (and (executable-find "docker")
+         (my/docker-service-running-p root "web")
+         (eq 0
+             (call-process
+              "docker" nil nil nil
+              "compose" "exec" "-T" "-w" "/usr/src/app"
+              "web" "bundle" "exec" "solargraph" "--version")))))
+
+(defun my/closest-solargraph (root)
+  "Find a project binstub or Solargraph executable on PATH."
+  (let ((binstub (expand-file-name "bin/solargraph" root)))
+    (cond
+     ((file-executable-p binstub) binstub)
+     ((executable-find "solargraph")))))
+
+(defun my/solargraph-command (root)
+  "Resolve the Solargraph command for ROOT, or nil."
+  (let ((default-directory root))
+    (cond
+     ((and (my/solargraph-compose-file root)
+           (my/docker-solargraph-present-p root))
+      '("docker" "compose" "exec" "-T"
+        "-w" "/usr/src/app"
+        "web" "bundle" "exec" "solargraph" "stdio"))
+
+     ((my/closest-solargraph root)
+      (list (my/closest-solargraph root) "stdio"))
+
+     (t nil))))
+
+(defun my/solargraph-root (&optional filename)
+  "Find the project root associated with FILENAME."
+  (let ((default-directory
+         (if filename
+             (file-name-directory (expand-file-name filename))
+           default-directory)))
+    (my/project-root)))
+
 (use-package lsp-mode
   :hook
   ((ruby-mode . lsp-deferred)
    (python-mode . lsp-deferred)
    (js-mode . lsp-deferred)
+   (sql-mode . lsp-deferred)
    (ruby-ts-mode       . lsp-deferred)
    (python-ts-mode     . lsp-deferred)
    (js-ts-mode         . lsp-deferred)
@@ -1826,18 +1904,48 @@ Also wire env + path mapping for container runs."
   (setq lsp-keymap-prefix "C-c l")
   (setq lsp-enable-file-watchers nil) ;; Optional: Disable file watchers for large projects
   (setq lsp-solargraph-multi-root nil)
-  (add-to-list 'lsp-disabled-clients 'copilot-ls)
   :config
+  (add-to-list 'lsp-disabled-clients 'copilot-ls)
   (add-hook 'lsp-mode-hook #'lsp-enable-which-key-integration)
   (setq read-process-output-max (* 1024 1024)) ;; 1mb
   ;; Configure Ruby language server
   (setq lsp-solargraph-use-bundler nil
-  lsp-solargraph-diagnostics t)
+        lsp-solargraph-diagnostics t)
   (setq lsp-completion-provider :none
         lsp-idle-delay 0.0
         lsp-enable-snippet t)
-  (setq lsp-prefer-flymake nil)
-  (setq lsp-solargraph-server-command '("docker" "compose" "exec" "-T" "web" "bundle" "exec" "solargraph" "stdio")))
+  (setq lsp-prefer-flymake nil))
+
+(with-eval-after-load 'lsp-solargraph
+  (let ((ruby-activation (lsp-activate-on "ruby")))
+    (lsp-register-client
+     (make-lsp-client
+      :server-id 'ruby-ls
+      :priority -1
+      :multi-root nil
+
+      :activation-fn
+      (lambda (&rest args)
+        (and (apply ruby-activation args)
+             (my/solargraph-command
+              (my/solargraph-root (car args)))))
+
+      :new-connection
+      (lsp-stdio-connection
+       (lambda ()
+         (or (my/solargraph-command
+              (my/solargraph-root))
+             (error "Solargraph unavailable for project"))))
+
+      :library-folders-fn
+      (lambda (_workspace)
+        lsp-solargraph-library-directories)
+
+      :initialized-fn
+      (lambda (workspace)
+        (with-lsp-workspace workspace
+          (lsp--set-configuration
+           (lsp-configuration-section "solargraph"))))))))
 
 ;; Optional: Use `lsp-ui` for better UI integrations
 (use-package lsp-ui

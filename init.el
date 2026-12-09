@@ -1118,18 +1118,7 @@ parses its input."
 
 ;; Install and configure cape
 (use-package cape
-  :after corfu
-  :config
-  ;; Add desired cape sources
-  (add-to-list 'completion-at-point-functions #'cape-dabbrev)
-  (add-to-list 'completion-at-point-functions #'cape-file)
-  (add-to-list 'completion-at-point-functions #'cape-keyword)
-  (add-to-list 'completion-at-point-functions #'cape-elisp-symbol)
-  (add-to-list 'completion-at-point-functions #'cape-elisp-block)
-  (add-to-list 'completion-at-point-functions #'cape-history)
-  (add-to-list 'completion-at-point-functions #'cape-line)
-  ;; Additional cape sources can be added here
-  )
+  :after corfu)
 
 ;; Optional: Add corfu-popupinfo
 (use-package corfu-popupinfo

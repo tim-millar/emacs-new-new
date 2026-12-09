@@ -1447,14 +1447,159 @@ multiple eshell windows easier."
 (setq ediff-split-window-function 'split-window-horizontally)
 (setq ediff-keep-variants nil)
 
+;; ============================================================
+;; Difftastic
+;; ============================================================
+
 (use-package difftastic
-  :defer t)
+  :defer t
+
+  :init
+
+  (defun my/difftastic-display-buffer (buffer _width)
+    "Display and select the difftastic result buffer."
+    (pop-to-buffer buffer))
+
+  (defun my/difftastic-no-background (face &rest _)
+    "Preserve ANSI faces without adding theme backgrounds."
+    face)
+
+  :config
+
+  ;; Automatically display the completed diff.
+  (setq difftastic-display-buffer-function
+        #'my/difftastic-display-buffer)
+
+  ;; Prefer working-tree files over historical HEAD blobs.
+  (setq difftastic-diff-visit-avoid-head-blob t)
+
+  ;; Preserve foreground colours and remove intrusive backgrounds.
+  (setq difftastic-highlight-alist nil)
+
+  (advice-add 'difftastic--ansi-color-add-background
+              :override
+              #'my/difftastic-no-background)
+
+  ;; Resolve Evil keybinding conflicts.
+  (evil-define-key 'normal difftastic-mode-map
+    (kbd "]c")    #'difftastic-next-chunk
+    (kbd "[c")    #'difftastic-previous-chunk
+    (kbd "]f")    #'difftastic-next-file
+    (kbd "[f")    #'difftastic-previous-file
+    (kbd "RET")   #'difftastic-diff-visit-file
+    (kbd "C-RET") #'difftastic-diff-visit-worktree-file
+    (kbd "gr")    #'difftastic-rerun))
+
+
+;; Native Magit integration.
 
 (use-package difftastic-bindings
   :straight nil
   :after magit
   :config
   (difftastic-bindings-mode 1))
+
+
+;; ============================================================
+;; Branch and file review commands
+;; ============================================================
+
+(defun my/difftastic-review-branch (base)
+  "Review committed changes introduced since merging with BASE."
+  (interactive
+   (progn
+     (require 'magit)
+     (list (magit-read-branch-or-commit "Review against"))))
+
+  (require 'difftastic)
+
+  (let ((root (magit-toplevel)))
+    (unless root
+      (user-error "Not inside a Git repository"))
+
+    (let ((default-directory root))
+      (difftastic-git-diff-range
+       (concat base "...HEAD")
+       nil
+       nil))))
+
+(defun my/difftastic-review-file (base)
+  "Review committed changes to the current file against BASE."
+  (interactive
+   (progn
+     (require 'magit)
+     (unless buffer-file-name
+       (user-error "Current buffer is not visiting a file"))
+     (list (magit-read-branch-or-commit "Review against"))))
+
+  (require 'difftastic)
+
+  (unless buffer-file-name
+    (user-error "Current buffer is not visiting a file"))
+
+  (let ((root (magit-toplevel)))
+    (unless root
+      (user-error "Not inside a Git repository"))
+
+    (let ((default-directory root)
+          (file (file-relative-name buffer-file-name root)))
+      (difftastic-git-diff-range
+       (concat base "...HEAD")
+       nil
+       (list file)))))
+
+;; ============================================================
+;; Diff Review
+;; ============================================================
+
+(use-package diff-review
+  :straight (:host github
+             :repo "xiaoxinghu/diff-review")
+
+  :commands (diff-review
+             diff-review-branch
+             diff-review-find-file
+             diff-review-magit-commits
+             diff-review-magit-mode)
+
+  :custom
+
+  ;; Review layout.
+  (diff-review-sidebar t)
+  (diff-review-sidebar-side 'left)
+  (diff-review-sidebar-width 40)
+
+  ;; Preserve the normal source-reading environment.
+  (diff-review-context 5)
+  (diff-review-inline-removed t)
+  (diff-review-tint-added nil)
+  (diff-review-tint-removed t)
+  (diff-review-fringe 'left)
+
+  ;; File-buffer commands.
+  (diff-review-command-prefix "C-c _")
+
+  ;; Built-in Evil integration.
+  (diff-review-evil-keys t)
+
+  :hook
+  ((diff-review-mode diff-review-sidebar-mode)
+   . hl-line-mode)
+
+  :init
+
+  (with-eval-after-load 'magit
+    (diff-review-magit-mode 1)))
+
+;; (with-eval-after-load 'diff-review
+;;   (evil-define-minor-mode-key
+;;     'normal 'diff-review-file-mode
+;;     "]c" #'diff-review-next-hunk
+;;     "[c" #'diff-review-previous-hunk
+;;     "zv" #'diff-review-viewed-and-next
+;;     "zf" #'diff-review-toggle-focus
+;;     "zd" #'diff-review-toggle-inline-removed
+;;     "gl" #'diff-review-overview))
 
 ;; ==============================
 ;; editing

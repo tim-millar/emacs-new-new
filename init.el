@@ -1901,7 +1901,7 @@ Also wire env + path mapping for container runs."
   ((ruby-mode . lsp-deferred)
    (python-mode . lsp-deferred)
    (js-mode . lsp-deferred)
-   (sql-mode . lsp-deferred)
+   ;; (sql-mode . lsp-deferred)
    (ruby-ts-mode       . lsp-deferred)
    (python-ts-mode     . lsp-deferred)
    (js-ts-mode         . lsp-deferred)

@@ -1493,6 +1493,11 @@ multiple eshell windows easier."
   :after yasnippet)
 
 (use-package react-snippets
+  :straight (react-snippets
+             :type git
+             :host github
+             :repo "johnmastro/react-snippets.el"
+             :files (:defaults "snippets"))
   :after yasnippet)
 
 (use-package consult-yasnippet

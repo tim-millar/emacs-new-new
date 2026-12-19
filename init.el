@@ -2414,7 +2414,7 @@ Also wire env + path mapping for container runs."
   (setq whisper-install-directory
         (expand-file-name "whisper/" user-emacs-directory))
   :config
-  (setq whisper-openai-model "gpt-4o-mini-transcribe"
+  (setq whisper-openai-model "gpt-live-transcribe"
         whisper-openai-api-key (getenv "OPENAI_API_KEY"))
   (setq whisper-model "base"
         whisper-language "en"
@@ -2441,17 +2441,52 @@ Also wire env + path mapping for container runs."
               (when (stringp api-key) api-key)))))
   (setq gptel-temperature nil)
 
-  ;; (require 'gptel-openai-extras) ; bundled with gptel
-  ;; (gptel-make-openai "OpenAI+"
-  ;;   :host "api.openai.com"
-  ;;   :endpoint "/v1/chat/completions"
-  ;;   :models '("gpt-5")
-  ;;   :request-params '((reasoning_effort . "high")
-  ;;                     (verbosity . "low")))
-  ;; (setq gptel-backend (gptel-backend "OpenAI+")
-  ;;       gptel-model "gpt-5")
-
   :config
+  (setq gptel-include-reasoning 'ignore)
+  ;; Palace OpenAI backend
+  (require 'gptel-openai-responses)
+
+  (gptel-make-openai-responses "OpenAI-Palace"
+    :stream t
+    :key (lambda ()
+           (gptel-api-key-from-auth-source
+            "api.openai.com" "palace-gptel"))
+    :models
+    '((gpt-6.2-sol
+       :description "General-purpose reasoning and coding"
+       :capabilities (media tool-use json url responses-api)
+       :context-window 1050
+       :input-cost 2
+       :output-cost 10)
+      (gpt-6.2-astra
+       :description "Complex reasoning and coding"
+       :capabilities (media tool-use json url responses-api)
+       :context-window 1050
+       :input-cost 8
+       :output-cost 40)
+      gpt-6.1-terra
+      gpt-6-luna))
+
+  ;; Palace Anthropic backend
+  (gptel-make-anthropic "Claude-Palace"
+    :request-params
+    '(:thinking
+      (:type "adaptive"
+             :block_binding
+             (:prefix_mismatch_behavior "drop_block")))
+
+    :header
+    (lambda (_info)
+      (when-let* ((key (gptel--get-api-key)))
+        `(("x-api-key" . ,key)
+          ("anthropic-version" . "2023-06-01")
+          ("anthropic-beta" .
+           "extended-cache-ttl-2025-04-11,thinking-binding-controls-2026-08-01"))))
+    :stream t
+    :key (lambda ()
+           (gptel-api-key-from-auth-source
+            "api.anthropic.com" "palace-gptel")))
+
   (gptel-make-ollama "Ollama"
     :host "localhost:11434"
     :stream t
@@ -2988,13 +3023,14 @@ over the selected one."
    macher-action
    macher-abort)
   :custom
-  (macher-action-buffer-ui 'org)
+  (macher-action-buffer-ui 'default)
   :hook
   (macher-action-buffer-setup
    . (lambda ()
        (visual-line-mode 1)
        (setq-local window-point-insertion-type t)))
   :config
+  (setq gptel-default-mode #'markdown-mode)
   (macher-install)
   (macher-enable))
 
